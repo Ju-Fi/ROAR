@@ -182,7 +182,7 @@
             [700 :liked "Why compile anything?"]]}
    {:slug "paper-moth" :title "Paper Moth" :author "Yuki Sand"
     :level "always" :bucket "fond memories" :tags ["drawing"]
-    :error "paper-moth.example.com is having trouble (503). Try again later."
+    :error "paper-moth.example.com had a server error (503). Try again later."
     :paragraphs ["I drew the same teapot every day for a month and it never once held still."
                  "Cheap paper makes you brave."
                  "The trick with hands is to stop believing they are special."

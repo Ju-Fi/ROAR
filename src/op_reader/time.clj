@@ -1,7 +1,9 @@
 (ns op-reader.time
   "Ages and feed dates. All instants are epoch milliseconds."
   (:require [clojure.string :as str])
-  (:import (java.time LocalDateTime ZoneOffset)))
+  (:import (java.time Instant LocalDateTime ZoneId ZoneOffset)
+           (java.time.format DateTimeFormatter)
+           (java.util Locale)))
 
 (def minute 60000)
 (def hour (* 60 minute))
@@ -21,6 +23,15 @@
       (< days 30) (str (quot days 7) "w")
       (< days 365) (str (min 11 (quot days 30)) "mo")
       :else (str (quot days 365) "y"))))
+
+(def ^:private full-format
+  (DateTimeFormatter/ofPattern "d MMMM yyyy, HH:mm" Locale/ENGLISH))
+
+(defn full
+  "The date and time in words, such as \"3 May 2026, 14:05\", local by default."
+  ([ms] (full ms (ZoneId/systemDefault)))
+  ([ms ^ZoneId zone]
+   (.format ^DateTimeFormatter full-format (.atZone (Instant/ofEpochMilli ms) zone))))
 
 (def ^:private months
   (zipmap ["jan" "feb" "mar" "apr" "may" "jun" "jul" "aug" "sep" "oct" "nov" "dec"] (range 1 13)))

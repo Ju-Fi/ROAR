@@ -44,6 +44,13 @@
   [now ms]
   (when ms (time/ago now ms)))
 
+(defn age-tag
+  "The compact age, with the full date on hover; nil when unknown."
+  [now ms]
+  (when ms
+    [:time {:datetime (str (java.time.Instant/ofEpochMilli ms)) :title (time/full ms)}
+     (time/ago now ms)]))
+
 (def ^:private face-kinds
   [[1 "☺\uFE0E" "I liked this"]
    [-1 "☹\uFE0E" "Not for me"]])
@@ -67,7 +74,7 @@
   [:li.row {:class (when opened-at "opened")}
    [:span.line
     [:a.title {:href (str "/post/" id)} (post-title post)]
-    (when-let [a (age now published-at)]
+    (when-let [a (age-tag now published-at)]
       [:span.age " [" a "]"])
     (when opened-at [:span.sr-only " (opened)"])]
    (faces post)

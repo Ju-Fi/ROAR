@@ -6,11 +6,12 @@
   [:div.empty content])
 
 (def ^:private no-blogs
-  (list [:p "Nothing on the menu yet."]
-        [:p [:a {:href "/add"} "Add a blog you like"] " and it will show up here."]))
+  (list [:p "No blogs yet."]
+        [:p [:a {:href "/add"} "Add a blog"]]))
 
 (defn menu
-  "Blogs by newest visible post, each with its few latest titles."
+  "Blogs by newest visible post, each with its few latest titles. It can be
+   empty with blogs added, when everything is filtered or not fetched yet."
   [now entries]
   (ui/page
    {:active :menu}
@@ -20,7 +21,8 @@
        [:section.blog
         [:h2 [:a {:href (str "/feed/" (:id feed))} (ui/feed-name feed)]]
         [:ul.posts (for [p posts] (ui/post-row now p))]])
-     (empty-state no-blogs))))
+     (empty-state [:p "No posts to show."]
+                  [:p [:a {:href "/add"} "Add a blog"] " and its newest posts will appear here."]))))
 
 (def ^:private marks
   {:new ["new" "published this week"]
@@ -63,9 +65,8 @@
          [:div.tiles (for [f feeds] (tile now f))]])
       [:p.legend.muted
        [:span.mark.new {:aria-hidden "true"}] " published this week   "
-       [:span.mark.pick {:aria-hidden "true"}] " something you might like"])
-     (empty-state [:p "Your shelves are bare."]
-                  [:p [:a {:href "/add"} "Add a blog"] " to start filling them."]))))
+       [:span.mark.pick {:aria-hidden "true"}] " has a post you might like"])
+     (empty-state no-blogs))))
 
 (defn picks
   "A handful of suggestions, honest about being only that."
@@ -73,7 +74,7 @@
   (ui/page
    {:title "Picks" :active :picks}
    [:h1 "Chef’s choice"]
-   [:p.lede "A few things you might enjoy from the last month. This isn’t everything, and it isn’t trying to be."]
+   [:p.lede "Up to five posts from the last month that you haven’t opened, at most one per blog."]
    (if (seq posts)
      [:ol.picks
       (for [{:keys [id feed-id feed-title opened-at published-at author] :as p} posts]
@@ -83,10 +84,10 @@
           [:span.byline
            [:a {:href (str "/feed/" feed-id)} feed-title]
            (when (seq author) (str " · " author))
-           (when-let [a (ui/age now published-at)] (str " · " a))]]
+           (when-let [a (ui/age-tag now published-at)] (list " · " a))]]
          (ui/faces p)])]
-     (empty-state [:p "The chef has nothing to suggest right now."]
-                  [:p "Have a browse of the " [:a {:href "/shelves"} "shelves"] ", or "
+     (empty-state [:p "No suggestions right now."]
+                  [:p "Try the " [:a {:href "/shelves"} "shelves"] ", or "
                    [:a {:href "/add"} "add another blog"] "."]))))
 
 (defn level-select
@@ -118,8 +119,8 @@
   (ui/page
    {:title "Levels" :active :levels :body-class "wide"}
    [:h1 "Levels"]
-   [:p.lede "Drag a blog to say how much of it you want. Ones marked "
-    [:em "auto"] " are adjusted gently by op-reader until you move them."]
+   [:p.lede "Drag a blog to change how much of it you see. op-reader may move the ones marked "
+    [:em "auto"] ", at most one level every two weeks, until you choose a level yourself."]
    (when-not (some (comp seq :feeds) columns)
      (empty-state no-blogs))
    (for [{:keys [level label feeds]} columns]

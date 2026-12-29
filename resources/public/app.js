@@ -222,7 +222,7 @@
       chip.classList.toggle('auto', wasAuto);
       $('.chips', from).insertBefore(chip, next);
       showLevel(select, from.dataset.level, wasAuto);
-      toast('Couldn’t save that, so it’s back where it was. ' + err.message);
+      toast('Couldn’t change the level. ' + err.message);
     });
   }
 
@@ -362,7 +362,7 @@
       $$('.banner').forEach(function (b) { b.remove(); });
       toast('Unsubscribed.', [['Undo', function () {
         post('/api/feed/' + id + '/resubscribe').then(function () {
-          toast('You’re subscribed again.');
+          toast('Subscribed again.');
         }).catch(complain);
       }]], true);
     }).catch(complain);
@@ -376,7 +376,7 @@
     file.text().then(function (text) { return post('/api/import', text, true); }).then(function (r) {
       out.textContent = 'Added ' + r.added + (r.added === 1 ? ' blog.' : ' blogs.') +
         (r.failed ? ' ' + r.failed + ' couldn’t be added.' : '') +
-        ' Their posts will arrive shortly.';
+        ' Posts will appear as they’re fetched.';
     }).catch(function (err) { out.textContent = err.message; });
   }
 
@@ -436,7 +436,7 @@
         li.addEventListener('click', function () { choose(o); });
         return li;
       }));
-      if (!options.length) list.appendChild(el('li', { 'class': 'none' }, ['Nothing yet. Try pasting an address.']));
+      if (!options.length) list.appendChild(el('li', { 'class': 'none' }, ['No results. You can also paste an address.']));
       highlight(looksLikeAddress(input.value) && options.length ? 0 : -1);
       show(true);
     }
@@ -695,7 +695,7 @@
       subscribe(t.dataset.subscribe, t);
     } else if ((t = e.target.closest('[data-bookmarklet]'))) {
       e.preventDefault();
-      toast('Drag this to your bookmarks bar, then use it on a blog you like.');
+      toast('Drag this to your bookmarks bar, then click it on any blog.');
     }
   });
 

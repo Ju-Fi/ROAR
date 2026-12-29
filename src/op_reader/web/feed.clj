@@ -98,7 +98,8 @@
       [:p.muted
        (when site [:a {:href site :rel "noreferrer"} (ui/domain site)])
        (when-let [a (ui/age now (:last-published-at feed))]
-         (list (when site " · ") "last published " a (when-not (= a "now") " ago")))]
+         (list (when site " · ") "last published "
+               (if (= a "now") "just now" (list (ui/age-tag now (:last-published-at feed)) " ago"))))]
       (when (seq (:last-error feed))
         [:p.error "Couldn’t refresh last time: " (:last-error feed)])
       (manage feed)]
@@ -106,8 +107,8 @@
       [:h2.sr-only "Posts"]
       (cond
         (seq visible) [:ul.posts (for [p visible] (ui/post-row now p))]
-        (seq filtered) [:p.muted "Everything here is filtered at the moment. It’s all listed below."]
-        :else [:p.muted "No posts yet. They’ll appear after the next refresh."])]
+        (seq filtered) [:p.muted "All of this blog’s posts are filtered. They’re listed below."]
+        :else [:p.muted "No posts yet. op-reader checks for new ones every half hour."])]
      [:section.filters
       [:h2 "Filters"]
       (builder (:id feed) tags)
