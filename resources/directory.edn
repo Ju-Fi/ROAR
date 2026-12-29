@@ -1,0 +1,39 @@
+;; Well-known blogs that search can offer before you subscribe. Every feed URL was fetched and checked in December 2026.
+[{:title "Aftermath" :url "https://aftermath.site/feed" :site-url "https://aftermath.site/"}
+ {:title "Astral Codex Ten" :url "https://www.astralcodexten.com/feed" :site-url "https://www.astralcodexten.com/"}
+ {:title "Atlas Obscura" :url "https://www.atlasobscura.com/feeds/latest" :site-url "https://www.atlasobscura.com/"}
+ {:title "Bartosz Ciechanowski" :url "https://ciechanow.ski/atom.xml" :site-url "https://ciechanow.ski/"}
+ {:title "Construction Physics" :url "https://www.construction-physics.com/feed" :site-url "https://www.construction-physics.com/"}
+ {:title "Craig Mod" :url "https://craigmod.com/index.xml" :site-url "https://craigmod.com/"}
+ {:title "Dan Luu" :url "https://danluu.com/atom.xml" :site-url "https://danluu.com/"}
+ {:title "Daring Fireball" :url "https://daringfireball.net/feeds/main" :site-url "https://daringfireball.net/"}
+ {:title "Drew DeVault" :url "https://drewdevault.com/blog/index.xml" :site-url "https://drewdevault.com/"}
+ {:title "Dynomight" :url "https://dynomight.net/feed.xml" :site-url "https://dynomight.net/"}
+ {:title "Experimental History" :url "https://www.experimental-history.com/feed" :site-url "https://www.experimental-history.com/"}
+ {:title "Gwern" :url "https://gwern.substack.com/feed" :site-url "https://gwern.net/"}
+ {:title "Interconnected" :url "https://interconnected.org/home/feed" :site-url "https://interconnected.org/home/"}
+ {:title "Julia Evans" :url "https://jvns.ca/atom.xml" :site-url "https://jvns.ca/"}
+ {:title "Kottke" :url "https://feeds.kottke.org/main" :site-url "https://kottke.org/"}
+ {:title "Krebs on Security" :url "https://krebsonsecurity.com/feed/" :site-url "https://krebsonsecurity.com/"}
+ {:title "Language Log" :url "https://languagelog.ldc.upenn.edu/nll/?feed=rss2" :site-url "https://languagelog.ldc.upenn.edu/nll/"}
+ {:title "LessWrong (curated)" :url "https://www.lesswrong.com/feed.xml?view=curated-rss" :site-url "https://www.lesswrong.com/"}
+ {:title "Low-tech Magazine" :url "https://solar.lowtechmagazine.com/posts/index.xml" :site-url "https://solar.lowtechmagazine.com/"}
+ {:title "Marginal Revolution" :url "https://marginalrevolution.com/feed" :site-url "https://marginalrevolution.com/"}
+ {:title "matklad" :url "https://matklad.github.io/feed.xml" :site-url "https://matklad.github.io/"}
+ {:title "Net Interest" :url "https://www.netinterest.co/feed" :site-url "https://www.netinterest.co/"}
+ {:title "Noahpinion" :url "https://www.noahpinion.blog/feed" :site-url "https://www.noahpinion.blog/"}
+ {:title "Paul Graham" :url "http://www.aaronsw.com/2002/feeds/pgessays.rss" :site-url "https://paulgraham.com/"}
+ {:title "Planet Clojure" :url "https://planet.clojure.in/atom.xml" :site-url "https://planet.clojure.in/"}
+ {:title "Planet Lisp" :url "https://planet.lisp.org/rss20.xml" :site-url "https://planet.lisp.org/"}
+ {:title "Quanta Magazine" :url "https://www.quantamagazine.org/feed/" :site-url "https://www.quantamagazine.org/"}
+ {:title "Schneier on Security" :url "https://www.schneier.com/feed/atom/" :site-url "https://www.schneier.com/"}
+ {:title "Shtetl-Optimized" :url "https://scottaaronson.blog/?feed=rss2" :site-url "https://scottaaronson.blog/"}
+ {:title "Simon Willison's Weblog" :url "https://simonwillison.net/atom/everything/" :site-url "https://simonwillison.net/"}
+ {:title "Slime Mold Time Mold" :url "https://slimemoldtimemold.com/feed/" :site-url "https://slimemoldtimemold.com/"}
+ {:title "Statistical Modeling" :url "https://statmodeling.stat.columbia.edu/feed/" :site-url "https://statmodeling.stat.columbia.edu/"}
+ {:title "Terence Tao" :url "https://terrytao.wordpress.com/feed/" :site-url "https://terrytao.wordpress.com/"}
+ {:title "The Marginalian" :url "https://www.themarginalian.org/feed/" :site-url "https://www.themarginalian.org/"}
+ {:title "The Old New Thing" :url "https://devblogs.microsoft.com/oldnewthing/feed" :site-url "https://devblogs.microsoft.com/oldnewthing/"}
+ {:title "what if?" :url "https://what-if.xkcd.com/feed.atom" :site-url "https://what-if.xkcd.com/"}
+ {:title "Works in Progress" :url "https://www.worksinprogress.news/feed" :site-url "https://www.worksinprogress.news/"}
+ {:title "xkcd" :url "https://xkcd.com/atom.xml" :site-url "https://xkcd.com/"}]

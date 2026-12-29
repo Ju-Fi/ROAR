@@ -1,0 +1,8 @@
+#!/bin/sh
+cd "$(dirname "$0")/.." || exit 1
+if [ -z "$JAVA_HOME" ] && ! java -version >/dev/null 2>&1; then
+  for d in /opt/homebrew/opt/openjdk /usr/local/opt/openjdk; do
+    [ -x "$d/bin/java" ] && export JAVA_HOME="$d/libexec/openjdk.jdk/Contents/Home" && break
+  done
+fi
+exec clojure -M:run "$@"

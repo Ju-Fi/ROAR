@@ -1,0 +1,7 @@
+/tmp/
+/data/
+/.cpcache/
+/.nrepl-port
+/target/
+.DS_Store
+.claude/
