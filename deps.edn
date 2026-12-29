@@ -9,8 +9,8 @@
  :aliases
  {:build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}}
           :ns-default build}
-  :run  {:main-opts ["-m" "op-reader.main"]
+  :run  {:main-opts ["-m" "roar.main"]
          :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
   :test {:extra-paths ["test"]
-         :main-opts ["-m" "op-reader.test-runner"]
+         :main-opts ["-m" "roar.test-runner"]
          :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}}}

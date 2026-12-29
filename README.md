@@ -1,4 +1,4 @@
-# op-reader
+# ROAR
 
 An RSS reader without unread counts, built from
 [Why people don't use RSS readers](https://dynomight.net/feed-readers/).
@@ -8,16 +8,16 @@ no build step, though you can build a standalone jar. The full specification is 
 
 ## The article's ideas, and where they are
 
-| Idea | In op-reader |
+| Idea | In ROAR |
 |---|---|
 | No unread counts | No count or badge anywhere. Blogs show how long ago they last published. |
 | No flat list of all recent posts | Lists are grouped by blog, or strictly limited. |
 | No annoying choices | Everything works with no setup. Defaults are sensible and choices can be undone. |
 | As engaging as you want | One slider in Settings, from "what I say I like" to "what I actually read". |
 | Different tradeoffs for different moods | **Menu**: blogs by newest post, a few titles each. **Shelves**: blogs grouped by how much you really read them. **Picks**: at most five suggestions. |
-| Some blogs matter more, or post too much | **Levels**: show immediately, weekly batch, bangers only, or sometimes foods. op-reader adjusts a blog gently until you choose its level. |
+| Some blogs matter more, or post too much | **Levels**: show immediately, weekly batch, bangers only, or sometimes foods. ROAR adjusts a blog gently until you choose its level. |
 | Filtering you can see | Filter by title, tag, author or length. Each blog's page lists what was hidden and why. After a few ☹ it may suggest a filter. |
-| Adding a blog is easy | Share a page to op-reader, use the bookmarklet, paste any address, search, or import OPML. |
+| Adding a blog is easy | Share a page to ROAR, use the bookmarklet, paste any address, search, or import OPML. |
 | Reading is pleasant | Resumes where you stopped, footnotes open in place, tables and maths work. |
 
 Predicted scores come from a small model trained on your own ratings and
@@ -35,8 +35,8 @@ The first run downloads the dependencies.
 ## Running it
 
 ```sh
-bin/op-reader          # then open http://127.0.0.1:7777/
-bin/op-reader --demo   # invented blogs in a throwaway database
+bin/roar          # then open http://127.0.0.1:7777/
+bin/roar --demo   # invented blogs in a throwaway database
 ```
 
 Feeds are refreshed at startup and every 30 minutes, and imported ones right
@@ -46,40 +46,41 @@ away. Demo mode does no scheduled refreshing.
 |---|---|
 | `--port N` | Port to listen on (default 7777) |
 | `--host HOST` | Address to listen on (default 127.0.0.1) |
-| `--db PATH` | Database file (default `data/op-reader.db`, relative to this folder, or for the jar to the folder you start it in) |
+| `--db PATH` | Database file (default `data/roar.db`, relative to this folder, or for the jar to the folder you start it in) |
 | `--allow-host NAME` | Also accept requests addressed to `NAME` (repeatable) |
 | `--demo` | Try it with invented blogs |
 | `--help` | Show the options |
 
 Your subscriptions and history are in the database file. Settings can export
-the subscriptions as OPML.
+the subscriptions as OPML. ROAR used to be called op-reader, and still opens
+`data/op-reader.db` if there is no `data/roar.db`.
 
 ## As a single jar
 
 ```sh
-clojure -T:build uber    # writes target/op-reader.jar
+clojure -T:build uber    # writes target/roar.jar
 ```
 
 The jar contains everything, so the machine it runs on needs only Java 17 or
 newer. Copy it over and give the database a fixed place:
 
 ```sh
-java -jar op-reader.jar --db /var/lib/op-reader/op-reader.db
+java -jar roar.jar --db /var/lib/roar/roar.db
 ```
 
-It takes the same options as `bin/op-reader`. To update, replace the jar and
+It takes the same options as `bin/roar`. To update, replace the jar and
 restart; the database stays as it is. On a server, read the next section first.
 
 ## Using it from a phone
 
-**op-reader has no login.** Anyone who can reach it can read and change
+**ROAR has no login.** Anyone who can reach it can read and change
 everything, so only expose it to a network you trust, never the open internet.
 
 - **With HTTPS (recommended).** Put it behind a private network such as a
   tailnet, or a reverse proxy that does its own authentication. Start it with
   `--allow-host` and the name you use. The proxy should pass the `Host` header
   through.
-- **On your home network.** `bin/op-reader --host 0.0.0.0 --allow-host 192.168.1.20`
+- **On your home network.** `bin/roar --host 0.0.0.0 --allow-host 192.168.1.20`
   (use your computer's address). Reading works, but phones will not install it
   or offer it in the share sheet without HTTPS.
 
@@ -92,7 +93,7 @@ yourself.
 
 ```sh
 clojure -M:test                        # everything
-clojure -M:test op-reader.html-test    # only the namespaces you name
+clojure -M:test roar.html-test    # only the namespaces you name
 node --check resources/public/app.js   # optional, needs Node
 ```
 

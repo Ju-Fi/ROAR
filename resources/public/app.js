@@ -1,4 +1,4 @@
-/* op-reader: small progressive enhancements. Every page reads fine without it. */
+/* ROAR: small progressive enhancements. Every page reads fine without it. */
 (function () {
   'use strict';
 
@@ -110,7 +110,7 @@
   }
 
   function complain(err) {
-    toast(err && err.message && !(err instanceof TypeError) ? err.message : 'Couldn’t reach op-reader.');
+    toast(err && err.message && !(err instanceof TypeError) ? err.message : 'Couldn’t reach ROAR.');
   }
 
   // Re-render the current page and swap the content, keeping the scroll place.
@@ -188,7 +188,7 @@
   function showLevel(select, level, auto) {
     $$('option[value="auto"]', select).forEach(function (o) { o.remove(); });
     select.value = level;
-    var option = el('option', { value: 'auto' }, [auto ? 'auto' : 'let op-reader decide']);
+    var option = el('option', { value: 'auto' }, [auto ? 'auto' : 'let ROAR decide']);
     if (auto) {
       select.insertBefore(option, select.firstChild);
       select.value = 'auto';

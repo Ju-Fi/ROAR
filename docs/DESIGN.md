@@ -1,4 +1,4 @@
-# op-reader: design
+# ROAR: design
 
 An RSS reader built from [Why people don't use RSS readers](https://dynomight.net/feed-readers/).
 A single-user, local web app: Clojure + SQLite, server-rendered HTML, a little vanilla JS.
@@ -36,7 +36,7 @@ No accounts, and no build step except an optional standalone jar (`clojure -T:bu
 | `bangers` | bangers only 🥉 | only posts with predicted score ≥ threshold (default 3.5) |
 | `sometimes` | sometimes foods | never; reach them from Shelves, search or the blog page |
 
-New feeds start at `always` with `level-source "auto"`. While "auto", the algorithm may move a feed **one step** at a time, at most once every 14 days, never before the feed is 14 days old, and never to `sometimes`. When the user sets a level it becomes `"user"` and the algorithm leaves it alone until they choose "let op-reader decide". Shelves are always algorithmic: at most one bucket step every 14 days.
+New feeds start at `always` with `level-source "auto"`. While "auto", the algorithm may move a feed **one step** at a time, at most once every 14 days, never before the feed is 14 days old, and never to `sometimes`. When the user sets a level it becomes `"user"` and the algorithm leaves it alone until they choose "let ROAR decide". Shelves are always algorithmic: at most one bucket step every 14 days.
 
 ## Rules
 
@@ -70,27 +70,27 @@ Small on purpose. Logistic regression in plain Clojure, retrained lazily after n
 Time is epoch **milliseconds** (long) everywhere; anything time-dependent takes `now` explicitly. DB rows come back as maps with unqualified kebab-case keyword keys. `db` is always a next.jdbc datasource.
 
 ```
-op-reader.time     (ago now ms) => "now" "5m" "3h" "4d" "3w" "7mo" "2y"; (parse-date s) => ms or nil (RFC-822 incl. odd zones, ISO-8601, date only)
-op-reader.html     (sanitize html base-url) => safe HTML string
-                   (render html post-url) => reader HTML: footnotes annotated, tables wrapped
-                   (text html) => plain text   (word-count html) => long
-op-reader.feed     (parse body-string base-url) => {:title :site-url :description :posts [{:guid :url :title :author :published-at :content-html :tags [str]}]} or nil if not a feed
-                   (discover html base-url) => [feed-url ...] from <link rel=alternate>
-op-reader.fetch    (fetch-url url {:etag :last-modified}) => {:status :body :url(final) :etag :last-modified} ; throws ex-info with a human message
-                   (find-feed input) => {:url feed-url :parsed parsed :etag :last-modified} ; accepts any page URL or bare domain; tries discovery, then /feed /rss /atom.xml /feed.xml /rss.xml /index.xml; throws ex-info with a human message
-op-reader.db       (open path) => datasource, schema created   ; ":memory:" is not supported, tests use temp files
-op-reader.model    (train examples) => model ; (score model post feed) => double 1..5
-op-reader.curate   pure functions: rule-reason, hidden-reason, reading-bucket, auto-level, suggest-rule, batch-boundary
-op-reader.app      the facade below; the only namespace the web layer calls
-op-reader.refresh  (start! db) => 0-arg stop fn. Every 30 min, conditional GET, ≤6 at once, isolated failures
-op-reader.opml     (parse s) => [{:url :title}] ; (emit feeds) => string
-op-reader.demo     (seed! db now) => realistic offline demo data, covering every feature
-op-reader.main     CLI: --port 7777 --host 127.0.0.1 --db data/op-reader.db --allow-host NAME (repeatable) --demo
-op-reader.web      (handler db opts) => ring-style handler fn; opts {:allowed-hosts #{...}}
-op-reader.web.*    views/pages
+roar.time     (ago now ms) => "now" "5m" "3h" "4d" "3w" "7mo" "2y"; (parse-date s) => ms or nil (RFC-822 incl. odd zones, ISO-8601, date only)
+roar.html     (sanitize html base-url) => safe HTML string
+              (render html post-url) => reader HTML: footnotes annotated, tables wrapped
+              (text html) => plain text   (word-count html) => long
+roar.feed     (parse body-string base-url) => {:title :site-url :description :posts [{:guid :url :title :author :published-at :content-html :tags [str]}]} or nil if not a feed
+              (discover html base-url) => [feed-url ...] from <link rel=alternate>
+roar.fetch    (fetch-url url {:etag :last-modified}) => {:status :body :url(final) :etag :last-modified} ; throws ex-info with a human message
+              (find-feed input) => {:url feed-url :parsed parsed :etag :last-modified} ; accepts any page URL or bare domain; tries discovery, then /feed /rss /atom.xml /feed.xml /rss.xml /index.xml; throws ex-info with a human message
+roar.db       (open path) => datasource, schema created   ; ":memory:" is not supported, tests use temp files
+roar.model    (train examples) => model ; (score model post feed) => double 1..5
+roar.curate   pure functions: rule-reason, hidden-reason, reading-bucket, auto-level, suggest-rule, batch-boundary
+roar.app      the facade below; the only namespace the web layer calls
+roar.refresh  (start! db) => 0-arg stop fn. Every 30 min, conditional GET, ≤6 at once, isolated failures
+roar.opml     (parse s) => [{:url :title}] ; (emit feeds) => string
+roar.demo     (seed! db now) => realistic offline demo data, covering every feature
+roar.main     CLI: --port 7777 --host 127.0.0.1 --db data/roar.db --allow-host NAME (repeatable) --demo
+roar.web      (handler db opts) => ring-style handler fn; opts {:allowed-hosts #{...}}
+roar.web.*    views/pages
 ```
 
-### `op-reader.app`
+### `roar.app`
 
 A **feed** map: `:id :url :site-url :title (custom title if set) :description :level :level-source :bucket :added-at :last-published-at :last-error`.
 A **post** map: `:id :feed-id :feed-title :url :title :author :published-at :tags [str] :word-count :opened-at :read-fraction :position :rating(-1/0/1) :score :hidden-reason`, where `:hidden-reason` is nil or `{:kind :rule|:score|:batch|:level :text str :rule-id id-or-nil}`. `:content-html` is only on `post`.
