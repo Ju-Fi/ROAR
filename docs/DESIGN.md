@@ -2,7 +2,7 @@
 
 An RSS reader built from [Why people don't use RSS readers](https://dynomight.net/feed-readers/).
 A single-user, local web app: Clojure + SQLite, server-rendered HTML, a little vanilla JS.
-No build step and no accounts. Multi-device sync is deliberately left out (the article: "Worry about it later").
+No accounts, and no build step except an optional standalone jar (`clojure -T:build uber`). Multi-device sync is deliberately left out (the article: "Worry about it later").
 
 ## The six laws, and what each one means here
 

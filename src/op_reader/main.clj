@@ -5,12 +5,14 @@
             [op-reader.db :as db]
             [op-reader.demo :as demo]
             [op-reader.refresh :as refresh]
-            [org.httpkit.server :as http]))
+            [org.httpkit.server :as http])
+  (:gen-class))
 
 (def usage
   "op-reader: an RSS reader without unread counts.
 
 Usage: bin/op-reader [options]
+       java -jar op-reader.jar [options]
 
   --port N           port to listen on (default 7777)
   --host HOST        address to listen on (default 127.0.0.1)

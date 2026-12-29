@@ -4,7 +4,7 @@ An RSS reader without unread counts, built from
 [Why people don't use RSS readers](https://dynomight.net/feed-readers/).
 It is a small web app for one person that runs on your own computer: Clojure,
 SQLite, server-rendered pages and a little JavaScript. There is no account and
-no build step. The full specification is in [docs/DESIGN.md](docs/DESIGN.md).
+no build step, though you can build a standalone jar. The full specification is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## The article's ideas, and where they are
 
@@ -27,7 +27,8 @@ loading the images in posts, does contact the sites concerned.
 ## Requirements
 
 - JDK 17 or newer
-- The [Clojure CLI](https://clojure.org/guides/install_clojure)
+- The [Clojure CLI](https://clojure.org/guides/install_clojure), unless you run
+  the [standalone jar](#as-a-single-jar)
 
 The first run downloads the dependencies.
 
@@ -45,13 +46,29 @@ away. Demo mode does no scheduled refreshing.
 |---|---|
 | `--port N` | Port to listen on (default 7777) |
 | `--host HOST` | Address to listen on (default 127.0.0.1) |
-| `--db PATH` | Database file (default `data/op-reader.db`, relative to this folder) |
+| `--db PATH` | Database file (default `data/op-reader.db`, relative to this folder, or for the jar to the folder you start it in) |
 | `--allow-host NAME` | Also accept requests addressed to `NAME` (repeatable) |
 | `--demo` | Try it with invented blogs |
 | `--help` | Show the options |
 
 Your subscriptions and history are in the database file. Settings can export
 the subscriptions as OPML.
+
+## As a single jar
+
+```sh
+clojure -T:build uber    # writes target/op-reader.jar
+```
+
+The jar contains everything, so the machine it runs on needs only Java 17 or
+newer. Copy it over and give the database a fixed place:
+
+```sh
+java -jar op-reader.jar --db /var/lib/op-reader/op-reader.db
+```
+
+It takes the same options as `bin/op-reader`. To update, replace the jar and
+restart; the database stays as it is. On a server, read the next section first.
 
 ## Using it from a phone
 
