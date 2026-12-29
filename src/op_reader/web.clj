@@ -171,7 +171,7 @@
            (json/write-str
             {:name "op-reader"
              :short_name "op-reader"
-             :description "A calm RSS reader"
+             :description "An RSS reader without unread counts"
              :start_url "/"
              :scope "/"
              :display "standalone"
@@ -414,7 +414,7 @@
   (let [{::keys [status] :keys [type]} (ex-data e)
         expected? (instance? clojure.lang.ExceptionInfo e)
         status (or status (cond (= :invalid type) 400 expected? 422 :else 500))
-        message (if expected? (ex-message e) "Something went wrong on our side.")]
+        message (if expected? (ex-message e) "Something went wrong in op-reader. The terminal it runs in has the details.")]
     (when-not expected?
       (binding [*out* *err*]
         (println "Error handling" uri)

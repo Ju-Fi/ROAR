@@ -89,10 +89,10 @@
 (defn- status-message [status host]
   (cond
     (= status 404) (str "There's nothing at that address on " host " (404).")
-    (= status 410) (str "That page on " host " is gone for good (410).")
-    (#{401 403} status) (str host " won't let us in (" status ").")
-    (= status 429) (str host " says we're asking too often. Try again later.")
-    (>= status 500) (str host " is having trouble (" status "). Try again later.")
+    (= status 410) (str "That page on " host " has been removed (410).")
+    (#{401 403} status) (str host " refused the request (" status ").")
+    (= status 429) (str host " is limiting requests (429). Try again later.")
+    (>= status 500) (str host " had a server error (" status "). Try again later.")
     :else (str host " answered with an unexpected status (" status ").")))
 
 (defn fetch-url
@@ -163,6 +163,6 @@
     (if-let [parsed (feed/parse body final)]
       {:url final :parsed parsed :etag etag :last-modified last-modified}
       (or (some try-feed (distinct (concat (feed/discover body final) (guesses final))))
-          (fail (str "I couldn't find a feed at " (.getHost (URI. final))
+          (fail (str "Couldn't find a feed at " (.getHost (URI. final))
                      ". If you know the feed's own address, paste that.")
                 {:url url})))))

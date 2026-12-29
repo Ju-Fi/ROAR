@@ -21,8 +21,8 @@
    {:title "Add a blog" :active :add}
    [:h1 "Add a blog"]
    [:section.easy
-    [:h2 "The easy way"]
-    [:p "Drag this button to your bookmarks bar. When you’re reading something good, click it, and that blog is added."]
+    [:h2 "From your browser"]
+    [:p "Drag this button to your bookmarks bar, then click it on any blog to subscribe."]
     [:p [:a.bookmarklet {:href (bookmarklet origin token)
                          :data-bookmarklet (str "/share/" token)
                          :draggable "true"}
@@ -41,8 +41,8 @@
     [:p "Type a blog’s name, or paste the address of any page on it."]
     (ui/search-form {:placeholder "Name or address"})]
    [:section
-    [:h2 "Bring a list from another reader"]
-    [:p "Choose an OPML file."]
+    [:h2 "Import from another reader"]
+    [:p "Most readers can export your subscriptions as an OPML file. Choose that file here."]
     [:p [:input {:type "file" :data-import true :accept ".opml,.xml,text/xml,text/x-opml"
                  :aria-label "OPML file"}]]
     [:p {:data-import-result true :role "status"}]]))
@@ -54,7 +54,8 @@
    {:title "Settings" :active :settings}
    [:h1 "Settings"]
    [:section
-    [:h2 [:label {:for "slider"} "What should guide suggestions?"]]
+    [:h2 [:label {:for "slider"} "Suggestions"]]
+    [:p.muted "Predicted scores can lean on your ☺ and ☹, or on which posts you open and finish."]
     [:input#slider {:type "range" :min 0 :max 1 :step 0.05 :value slider :data-setting "slider"}]
     [:p.ends [:span "what I say I like"] [:span "what I actually read"]]]
    [:section
@@ -62,13 +63,14 @@
     [:input#ppf {:type "number" :min 1 :max 20 :step 1 :value posts-per-feed
                  :data-setting "posts-per-feed" :inputmode "numeric"}]]
    [:section
-    [:h2 [:label {:for "threshold"} "What counts as a banger?"]]
-    [:p.muted "“Bangers only” blogs show posts predicted to score at least this, out of 5."]
+    [:h2 [:label {:for "threshold"} "Banger threshold"]]
+    [:p.muted "Blogs set to “bangers only” show posts with at least this predicted score, from 1 to 5."]
     [:input#threshold {:type "number" :min 1 :max 5 :step 0.1 :value threshold
                        :data-setting "threshold" :inputmode "decimal"}]]
    [:section
-    [:h2 "Your subscriptions are yours"]
-    [:p [:a {:href "/export.opml" :download "op-reader.opml"} "Export as OPML"]]]))
+    [:h2 "Export"]
+    [:p [:a {:href "/export.opml" :download "op-reader.opml"} "Download your subscriptions"]
+     " as an OPML file, which other readers can import."]]))
 
 (defn- subscribe-link
   "Works without the script by going through the share route; the script
@@ -101,15 +103,15 @@
          (ui/post-row now p [:span.byline (:feed-title p)]))]])
    (when (seq directory)
      [:section
-      [:h2 "Blogs you could follow"]
+      [:h2 "Blogs you don’t subscribe to"]
       [:ul.results
        (for [{:keys [title url site-url]} directory]
          [:li [:span title] " " [:span.muted (ui/domain (or site-url url))] " "
           (subscribe-link token url "Subscribe")])]])
    (when-not (or (seq feeds) (seq posts) (seq directory) (looks-like-address? q))
      [:div.empty
-      [:p (if (str/blank? q) "Type a name, a few words, or an address." "Nothing matched.")]
-      [:p "To follow something new, paste the address of any page on it."]])))
+      [:p (if (str/blank? q) "Type a name, a few words, or an address." "No results.")]
+      [:p "To add a blog, paste the address of any page on it."]])))
 
 (defn share-confirm
   "For a share link with the wrong key: asks first, and only a deliberate click
@@ -117,10 +119,10 @@
   [url]
   (ui/page
    {:title "Subscribe?"}
-   [:h1 "Subscribe to this?"]
-   [:p "This link didn’t carry your private key, so nothing has been added yet."]
+   [:h1 "Subscribe to this blog?"]
+   [:p "The link you followed doesn’t include your private key, so op-reader is checking with you first."]
    [:p.url (str url)]
-   [:p [:button {:type "button" :data-subscribe url} "Subscribe"] " " [:a {:href "/"} "No thanks"]]))
+   [:p [:button {:type "button" :data-subscribe url} "Subscribe"] " " [:a {:href "/"} "Cancel"]]))
 
 (defn message
   "A plain page for errors and dead ends, always with a way onward."

@@ -7,6 +7,7 @@
             [op-reader.db :as db]
             [op-reader.demo :as demo]
             [op-reader.temp-db :refer [settle-models!]]
+            [op-reader.time :as time]
             [op-reader.web :as web])
   (:import (java.io ByteArrayInputStream File)
            (java.net URLEncoder)))
@@ -250,7 +251,7 @@
   (let [token (app/share-token *db*)
         body (text (GET "/add"))]
     (is (str/includes? body (str "href=\"javascript:location.href=&apos;http://localhost:7777/share/" token)))
-    (is (< (str/index-of body "The easy way") (str/index-of body "Search or paste")
+    (is (< (str/index-of body "From your browser") (str/index-of body "Search or paste")
            (str/index-of body "OPML")))
     (is (str/includes? (text (GET "/add" :headers {"x-forwarded-proto" "https"
                                                    "host" "reader.tailnet.example"}))
@@ -350,6 +351,12 @@
     (POST (str "/api/feed/" id "/level") {:level "always"})
     (is (re-find #"<option selected value=\"always\"" (page)))
     (is (not (str/includes? (page) "op-reader decides")))))
+
+(deftest hovering-shows-the-exact-date-and-length
+  (let [{:keys [id published-at]} (some #(first (:posts %)) (app/menu *db* (System/currentTimeMillis)))
+        body (text (GET (str "/post/" id)))]
+    (is (str/includes? body (str "title=\"" (time/full published-at) "\"")))
+    (is (re-find #"<span title=\"[\d,]+ words?\">\d+ min read</span>" body))))
 
 (deftest shared-text-loses-its-punctuation
   (let [token (app/share-token *db*)

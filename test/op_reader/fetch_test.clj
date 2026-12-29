@@ -38,7 +38,7 @@
   (is (= "\u00e9" (fetch/decode (.getBytes "\u00e9" "UTF-8") "text/html; charset=nonsense"))))
 
 (deftest plain-errors
-  (doseq [[status pattern] [[404 #"404"] [403 #"won't let us in"] [429 #"too often"] [503 #"having trouble"]]]
+  (doseq [[status pattern] [[404 #"404"] [403 #"refused the request"] [429 #"limiting requests"] [503 #"server error"]]]
     (with-redefs [fetch/send-request (fn [_ _] (response status "no"))]
       (is (re-find pattern (message #(fetch/fetch-url "https://a.example.com/" {}))))))
   (doseq [url ["file:///etc/passwd" "ftp://a.example.com" "not a url" "https://"]]
@@ -72,7 +72,7 @@
       (is (= "https://a.example.com/index.xml" (:url (fetch/find-feed "https://a.example.com/posts/1"))))))
   (testing "nothing to find"
     (with-redefs [fetch/send-request (site {"https://a.example.com" "<html></html>"})]
-      (is (re-find #"couldn't find a feed" (message #(fetch/find-feed "a.example.com")))))))
+      (is (re-find #"Couldn't find a feed" (message #(fetch/find-feed "a.example.com")))))))
 
 (defn- stalled
   "A body that sends nothing and only gives up when closed."

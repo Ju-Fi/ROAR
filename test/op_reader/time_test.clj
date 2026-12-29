@@ -9,6 +9,9 @@
            (map at [-5000 59000 (* 5 time/minute) (* 3 time/hour) (* 4 time/day)
                     (* 22 time/day) (* 215 time/day) (* 364 time/day) (* 800 time/day)])))))
 
+(deftest full-dates
+  (is (= "10 June 2003, 04:00" (time/full 1055217600000 java.time.ZoneOffset/UTC))))
+
 (deftest feed-dates
   (testing "the same instant in the spellings feeds use"
     (doseq [s ["Tue, 10 Jun 2003 04:00:00 GMT" "10 Jun 2003 04:00 +0000" "Tue, 10 Jun 03 00:00:00 EDT"
