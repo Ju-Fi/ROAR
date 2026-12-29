@@ -55,6 +55,10 @@ Your subscriptions and history are in the database file. Settings can export
 the subscriptions as OPML. ROAR used to be called op-reader, and still opens
 `data/op-reader.db` if there is no `data/roar.db`.
 
+A new version upgrades the database when it first opens it. Older versions
+cannot use it after that, so copy the file first, with ROAR stopped, if you
+might want to go back.
+
 ## As a single jar
 
 ```sh
@@ -69,7 +73,7 @@ java -jar roar.jar --db /var/lib/roar/roar.db
 ```
 
 It takes the same options as `bin/roar`. To update, replace the jar and
-restart; the database stays as it is. On a server, read the next section first.
+restart; the database is kept, and upgraded if need be. On a server, read the next section first.
 
 ## Using it from a phone
 

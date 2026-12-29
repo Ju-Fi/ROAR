@@ -300,10 +300,11 @@
                     (let [url (str "https://" slug ".example.com/feed.xml")
                           {:keys [id]} (app/store-feed! db now url (parsed-blog now blog) {})
                           oldest (apply max (map first (:posts blog)))]
-                      (db/exec! db ["UPDATE feeds SET added_at = ?, level = ?, bucket = ?,
+                      (db/exec! db ["UPDATE feeds SET added_at = ?, level = ?, level_source = ?, bucket = ?,
                                        level_changed_at = ?, bucket_changed_at = ?, last_error = ?
                                      WHERE id = ?"
-                                    (- now (long (* (+ oldest 1) day))) level bucket
+                                    (- now (long (* (+ oldest 1) day))) level
+                                    (if (= "sometimes" level) "user" "auto") bucket
                                     (- now day) (- now day) error id])
                       (apply-history! db now id blog)
                       [slug id])))]

@@ -14,6 +14,7 @@
             [roar.time :as time])
   (:import (java.net URI)
            (java.security SecureRandom)
+           (java.sql SQLException)
            (java.util Base64)))
 
 (def ^:private day 86400000)
@@ -198,10 +199,10 @@
                                  post))))
 
 (defn- active-feeds [conn]
-  (mapv feed-map (db/query conn ["SELECT * FROM feeds WHERE deleted_at IS NULL ORDER BY id"])))
+  (mapv feed-map (db/query conn ["SELECT * FROM feed_details WHERE deleted_at IS NULL ORDER BY id"])))
 
 (defn- feed-by-id [conn id]
-  (some-> (db/query-one conn ["SELECT * FROM feeds WHERE id = ?" id]) feed-map))
+  (some-> (db/query-one conn ["SELECT * FROM feed_details WHERE id = ?" id]) feed-map))
 
 (defn- recent-rows
   "The newest `n` posts of every subscribed feed, newest first, by feed id."
@@ -336,8 +337,8 @@
    include the ones that apply to every feed."
   [db now feed-id]
   (with-open [conn (jdbc/get-connection db)]
-    (when-let [feed (some-> (db/query-one conn ["SELECT * FROM feeds WHERE id = ? AND deleted_at IS NULL"
-                                                feed-id])
+    (when-let [feed (some-> (db/query-one conn ["SELECT * FROM feed_details
+                                                WHERE id = ? AND deleted_at IS NULL" feed-id])
                             feed-map)]
       (let [ctx (context db conn now)
             posts (mapv #(post-map ctx feed %)
@@ -427,14 +428,6 @@
 (defn- scalar? [x]
   (or (string? x) (number? x)))
 
-(defn dismiss-suggestion!
-  "Remembers a refused suggestion for good."
-  [db {:keys [feed-id field op value]}]
-  (when-not (and (integer? feed-id) (named? field) (named? op) (scalar? value))
-    (throw (invalid "That suggestion is incomplete.")))
-  (db/exec! db ["INSERT OR IGNORE INTO dismissed_suggestions (feed_id, field, op, value)
-                 VALUES (?, ?, ?, ?)" feed-id (name field) (name op) (str value)]))
-
 ;; --- rules
 
 (def ^:private rule-ops
@@ -461,34 +454,50 @@
 (defn- rule-by-id [conn id]
   (some-> (db/query-one conn ["SELECT * FROM rules WHERE id = ?" id]) rule-map))
 
+(defn- write-rule!
+  "Runs a write of a rule or suggestion. That the feed exists and the rule is
+   not a repeat is for the database to say; this puts it in words."
+  [conn sql-params]
+  (try
+    (db/exec! conn sql-params)
+    (catch SQLException e
+      (throw (case (db/violation e)
+               :foreign-key (invalid "There's no such blog.")
+               :unique (invalid "There's already a filter like that.")
+               e)))))
+
 (defn add-rule!
   "Validates and stores a rule; a repeat returns the existing one."
   [db rule]
-  (let [{:keys [feed-id field op value] :as rule} (valid-rule rule)]
+  (let [{:keys [feed-id field op value]} (valid-rule rule)]
     (jdbc/with-transaction [tx db]
-      (when (and feed-id (not (feed-by-id tx feed-id)))
-        (throw (invalid "There's no such blog.")))
-      (or (some-> (db/query-one tx ["SELECT * FROM rules WHERE feed_id IS ? AND field = ?
-                                       AND op = ? AND value = ?" feed-id field op value])
-                  rule-map)
-          (let [{:keys [id]} (db/query-one tx ["INSERT INTO rules (feed_id, field, op, value)
-                                               VALUES (?, ?, ?, ?) RETURNING id"
-                                              feed-id field op value])]
-            (assoc rule :id id))))))
+      (write-rule! tx ["INSERT INTO rules (feed_id, field, op, value) VALUES (?, ?, ?, ?)
+                        ON CONFLICT DO NOTHING" feed-id field op value])
+      (rule-map (db/query-one tx ["SELECT * FROM rules WHERE feed_id IS ? AND field = ?
+                                     AND op = ? AND value = ?" feed-id field op value])))))
 
 (defn update-rule!
-  "Changes a rule's comparison or value."
+  "Changes a rule's comparison or value, unless that would repeat another."
   [db id changes]
   (jdbc/with-transaction [tx db]
     (let [old (or (rule-by-id tx id) (throw (invalid "That rule is gone.")))
           {:keys [op value]} (valid-rule (merge old (select-keys changes [:op :value])))]
-      (db/exec! tx ["UPDATE rules SET op = ?, value = ? WHERE id = ?" op value id])
+      (write-rule! tx ["UPDATE rules SET op = ?, value = ? WHERE id = ?" op value id])
       (assoc old :op op :value value))))
 
 (defn delete-rule!
   "Removes a rule; hidden posts reappear at once."
   [db id]
   (db/exec! db ["DELETE FROM rules WHERE id = ?" id]))
+
+(defn dismiss-suggestion!
+  "Remembers a refused suggestion for good."
+  [db suggestion]
+  (when-not (integer? (:feed-id suggestion))
+    (throw (invalid "That suggestion is incomplete.")))
+  (let [{:keys [feed-id field op value]} (valid-rule suggestion)]
+    (write-rule! db ["INSERT INTO dismissed_suggestions (feed_id, field, op, value)
+                      VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING" feed-id field op value])))
 
 ;; --- subscriptions
 
@@ -550,7 +559,8 @@
   (:feed-id (db/query-one conn ["SELECT feed_id FROM feed_aliases WHERE url_key = ?" (url-key url)])))
 
 (defn- add-alias! [conn url feed-id]
-  (db/exec! conn ["INSERT OR IGNORE INTO feed_aliases (url_key, feed_id) VALUES (?, ?)"
+  (db/exec! conn ["INSERT INTO feed_aliases (url_key, feed_id) VALUES (?, ?)
+                   ON CONFLICT DO NOTHING"
                   (url-key url) feed-id]))
 
 (defn- insert-feed! [conn now url title site-url]
@@ -613,7 +623,8 @@
                           word_count = excluded.word_count, source_hash = excluded.source_hash
                         RETURNING id"
                        feed-id guid url title author published-at tags word-count source])]
-    (db/exec! conn ["INSERT OR REPLACE INTO post_bodies (post_id, content_html) VALUES (?, ?)"
+    (db/exec! conn ["INSERT INTO post_bodies (post_id, content_html) VALUES (?, ?)
+                     ON CONFLICT (post_id) DO UPDATE SET content_html = excluded.content_html"
                     id content])
     (db/exec! conn ["DELETE FROM posts_fts WHERE rowid = ?" id])
     (db/exec! conn ["INSERT INTO posts_fts (rowid, title, body) VALUES (?, ?, ?)" id title text])))
@@ -644,10 +655,7 @@
                     etag last-modified feed-id])
       (when url (add-alias! tx url feed-id))
       (doseq [[post source] changed]
-        (save-post! tx feed-id post source))
-      (db/exec! tx ["UPDATE feeds SET last_published_at =
-                       (SELECT max(published_at) FROM posts WHERE feed_id = ?) WHERE id = ?"
-                    feed-id feed-id]))))
+        (save-post! tx feed-id post source)))))
 
 (defn store-feed!
   "Subscribes to (or restores) the feed at `feed-url` and saves its posts,
@@ -703,7 +711,7 @@
 (defn unfetched-feeds
   "Like refreshable-feeds, for those never polled: fresh from an import."
   [db]
-  (db/query db ["SELECT id, url, etag, last_modified FROM feeds WHERE deleted_at IS NULL
+  (db/query db ["SELECT id, url, etag, last_modified FROM feed_details WHERE deleted_at IS NULL
                    AND last_published_at IS NULL AND last_error IS NULL"]))
 
 ;; --- search
@@ -776,7 +784,8 @@
         n (if (number? v) (double v) (parse-double (str/trim (str v))))]
     (when-not (and n (Double/isFinite n))
       (throw (invalid "That needs to be a number.")))
-    (db/exec! db ["INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)"
+    (db/exec! db ["INSERT INTO settings (key, value) VALUES (?, ?)
+                   ON CONFLICT (key) DO UPDATE SET value = excluded.value"
                   (name k)
                   (str (coerce (clojure.core/max min (clojure.core/min max n))))])
     (invalidate-model! db :hard)))
@@ -786,7 +795,8 @@
   [db]
   (let [bytes (byte-array 24)]
     (.nextBytes (SecureRandom.) bytes)
-    (db/exec! db ["INSERT OR IGNORE INTO settings (key, value) VALUES ('share-token', ?)"
+    (db/exec! db ["INSERT INTO settings (key, value) VALUES ('share-token', ?)
+                   ON CONFLICT DO NOTHING"
                   (.encodeToString (.withoutPadding (Base64/getUrlEncoder)) bytes)])
     (:value (db/query-one db ["SELECT value FROM settings WHERE key = 'share-token'"]))))
 

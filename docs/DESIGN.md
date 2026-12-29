@@ -78,7 +78,8 @@ roar.feed     (parse body-string base-url) => {:title :site-url :description :po
               (discover html base-url) => [feed-url ...] from <link rel=alternate>
 roar.fetch    (fetch-url url {:etag :last-modified}) => {:status :body :url(final) :etag :last-modified} ; throws ex-info with a human message
               (find-feed input) => {:url feed-url :parsed parsed :etag :last-modified} ; accepts any page URL or bare domain; tries discovery, then /feed /rss /atom.xml /feed.xml /rss.xml /index.xml; throws ex-info with a human message
-roar.db       (open path) => datasource, schema created   ; ":memory:" is not supported, tests use temp files
+roar.db       (open path) => datasource, schema up to date ; ":memory:" is not supported, tests use temp files
+roar.migrations (migrate! db) runs the schema steps a database has not had yet
 roar.model    (train examples) => model ; (score model post feed) => double 1..5
 roar.curate   pure functions: rule-reason, hidden-reason, reading-bucket, auto-level, suggest-rule, batch-boundary
 roar.app      the facade below; the only namespace the web layer calls
@@ -89,6 +90,19 @@ roar.main     CLI: --port 7777 --host 127.0.0.1 --db data/roar.db --allow-host N
 roar.web      (handler db opts) => ring-style handler fn; opts {:allowed-hosts #{...}}
 roar.web.*    views/pages
 ```
+
+### Database
+
+The schema is the list of steps in `roar.migrations`; `PRAGMA user_version` holds how many a database has had. Opening one runs the missing steps in a single transaction, so an upgrade happens entirely or not at all, and a database from a newer ROAR is refused. **To change the schema, append a step; never edit a released one.**
+
+The database is the last word on what may be stored; the app validates first only to give a better message.
+
+- Tables use foreign keys that cascade, and `CHECK`s for levels, buckets, ratings, fractions, rule shapes and setting ranges. "Automatic never means sometimes foods" and "nothing is read without being opened" are `CHECK`s too. Adding a level, bucket or rule field therefore needs a step.
+- `rules_are_distinct` makes repeated rules impossible, counting "all feeds" as a feed.
+- A blog's last published date is not stored: the `feed_details` view reads it from the posts index.
+- Deleting a post removes it from the search index by trigger.
+- Write `ON CONFLICT DO NOTHING`, not `INSERT OR IGNORE`, which also silently drops rows that fail a `CHECK`.
+- `posts.tags` is a newline-separated list, short of first normal form on purpose: tags are only ever read and written with their post.
 
 ### `roar.app`
 
@@ -107,7 +121,8 @@ A **post** map: `:id :feed-id :feed-title :url :title :author :published-at :tag
 (rate! db now post-id rating) => suggestion or nil                      ; {:feed-id :field :op :value :text}
 (dismiss-suggestion! db suggestion)
 (add-rule! db {:feed-id :field :op :value}) => rule                     ; validates, throws ex-info {:type :invalid}
-(update-rule! db id {:op :value})    (delete-rule! db id)
+(update-rule! db id {:op :value})    ; :invalid if it would repeat another rule
+(delete-rule! db id)
 (set-level! db now feed-id level)                                       ; level "auto" hands control back
 (rename-feed! db feed-id title)
 (subscribe! db now input)     => {:feed feed :new? bool}                ; network; throws ex-info with human message

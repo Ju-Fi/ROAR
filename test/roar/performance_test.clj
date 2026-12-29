@@ -22,10 +22,10 @@
         levels ["always" "batch" "bangers" "sometimes"]]
     (jdbc/with-transaction [tx db]
       (doseq [f (range 1 301)]
-        (db/exec! tx ["INSERT INTO feeds (id, url, title, level, added_at, level_changed_at,
-                         bucket_changed_at, last_published_at) VALUES (?, ?, ?, ?, 0, 0, 0, ?)"
+        (db/exec! tx ["INSERT INTO feeds (id, url, title, level, level_source, added_at,
+                         level_changed_at, bucket_changed_at) VALUES (?, ?, ?, ?, 'user', 0, 0, 0)"
                       f (str "https://f" f ".example.com/feed") (str "Blog " (words (mod f 14)) " " f)
-                      (levels (mod f 4)) now])
+                      (levels (mod f 4))])
         (doseq [n (range 100)
                 :let [id (+ (* f 1000) n)
                       title (str (words (mod id 14)) " " (words (mod (quot id 7) 13)) " " n)

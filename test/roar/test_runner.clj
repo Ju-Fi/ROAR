@@ -10,7 +10,7 @@
        (map #(.getName ^java.io.File %))
        (filter #(str/ends-with? % "_test.clj"))
        sort
-       (map #(symbol (str "ROAR." (-> % (str/replace #"\.clj$" "") (str/replace "_" "-")))))))
+       (map #(symbol (str "roar." (-> % (str/replace #"\.clj$" "") (str/replace "_" "-")))))))
 
 (defn -main [& args]
   (let [nses (if (seq args) (map symbol args) (all-test-nses))]

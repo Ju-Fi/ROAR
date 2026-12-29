@@ -1,71 +1,13 @@
 (ns roar.db
-  "SQLite schema and the few query helpers everything else uses."
+  "Opening the SQLite file, and the few query helpers everything else uses.
+   The schema is in roar.migrations."
   (:require [clojure.string :as str]
             [next.jdbc :as jdbc]
-            [next.jdbc.result-set :as rs])
+            [next.jdbc.result-set :as rs]
+            [roar.migrations :as migrations])
   (:import (org.sqlite SQLiteConfig SQLiteConfig$JournalMode SQLiteConfig$SynchronousMode
-                       SQLiteConfig$TransactionMode SQLiteDataSource)))
-
-(def ^:private schema
-  ["CREATE TABLE IF NOT EXISTS feeds (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      url TEXT NOT NULL,
-      site_url TEXT,
-      title TEXT,
-      custom_title TEXT,
-      description TEXT,
-      level TEXT NOT NULL DEFAULT 'always',
-      level_source TEXT NOT NULL DEFAULT 'auto',
-      level_changed_at INTEGER NOT NULL,
-      bucket TEXT NOT NULL DEFAULT 'occasional reads',
-      bucket_changed_at INTEGER NOT NULL,
-      added_at INTEGER NOT NULL,
-      last_published_at INTEGER,
-      last_error TEXT,
-      etag TEXT,
-      last_modified TEXT,
-      deleted_at INTEGER)"
-   ;; every address a feed has been known by, so redirects and repeats find it
-   "CREATE TABLE IF NOT EXISTS feed_aliases (
-      url_key TEXT PRIMARY KEY,
-      feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE)"
-   "CREATE TABLE IF NOT EXISTS posts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
-      guid TEXT NOT NULL,
-      url TEXT,
-      title TEXT NOT NULL,
-      author TEXT,
-      published_at INTEGER NOT NULL,
-      tags TEXT NOT NULL DEFAULT '',
-      word_count INTEGER NOT NULL DEFAULT 0,
-      opened_at INTEGER,
-      read_fraction REAL NOT NULL DEFAULT 0,
-      position TEXT,
-      rating INTEGER NOT NULL DEFAULT 0,
-      source_hash TEXT,
-      UNIQUE (feed_id, guid))"
-   "CREATE INDEX IF NOT EXISTS posts_by_feed_date ON posts (feed_id, published_at DESC, id DESC)"
-   "CREATE INDEX IF NOT EXISTS posts_by_date ON posts (published_at)"
-   ;; bodies live apart so that lists never page through article HTML
-   "CREATE TABLE IF NOT EXISTS post_bodies (
-      post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
-      content_html TEXT NOT NULL)"
-   "CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5 (
-      title, body, prefix = '1 2 3', tokenize = 'unicode61 remove_diacritics 2')"
-   "CREATE TABLE IF NOT EXISTS rules (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      feed_id INTEGER REFERENCES feeds(id) ON DELETE CASCADE,
-      field TEXT NOT NULL,
-      op TEXT NOT NULL,
-      value TEXT NOT NULL)"
-   "CREATE TABLE IF NOT EXISTS dismissed_suggestions (
-      feed_id INTEGER NOT NULL,
-      field TEXT NOT NULL,
-      op TEXT NOT NULL,
-      value TEXT NOT NULL,
-      PRIMARY KEY (feed_id, field, op, value))"
-   "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"])
+                       SQLiteConfig$TransactionMode SQLiteDataSource
+                       SQLiteErrorCode SQLiteException)))
 
 (def ^:private row-opts
   {:builder-fn (fn [rs opts]
@@ -87,8 +29,20 @@
   [conn sql-params]
   (:next.jdbc/update-count (jdbc/execute-one! conn sql-params)))
 
+(defn violation
+  "Which kind of constraint an exception from a write is about: :unique,
+   :foreign-key, :check, or nil if it is something else."
+  [e]
+  (when (instance? SQLiteException e)
+    (condp = (.getResultCode ^SQLiteException e)
+      SQLiteErrorCode/SQLITE_CONSTRAINT_UNIQUE :unique
+      SQLiteErrorCode/SQLITE_CONSTRAINT_PRIMARYKEY :unique
+      SQLiteErrorCode/SQLITE_CONSTRAINT_FOREIGNKEY :foreign-key
+      SQLiteErrorCode/SQLITE_CONSTRAINT_CHECK :check
+      nil)))
+
 (defn open
-  "A datasource for the SQLite file at path, with the schema in place. Every
+  "A datasource for the SQLite file at path, with the schema up to date. Every
    connection gets WAL, a busy timeout and foreign keys, because the refresh
    thread writes while requests read."
   [path]
@@ -104,7 +58,5 @@
                  (.enforceForeignKeys true))
         db (doto (SQLiteDataSource. config)
              (.setUrl (str "jdbc:sqlite:" path)))]
-    (with-open [conn (jdbc/get-connection db)]
-      (doseq [statement schema]
-        (jdbc/execute! conn [statement])))
+    (migrations/migrate! db)
     db))

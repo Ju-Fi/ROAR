@@ -1,6 +1,7 @@
 (ns roar.app-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
+            [next.jdbc]
             [roar.app :as app]
             [roar.curate :as curate]
             [roar.db :as db]
@@ -105,6 +106,22 @@
                            (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
           (pr-str bad)))
     (is (nil? (app/feed-page *db* now 999)))))
+
+(deftest a-rule-cannot-be-edited-into-another
+  (let [one (app/add-rule! *db* {:field "title" :op "contains" :value "one"})
+        two (app/add-rule! *db* {:field "title" :op "contains" :value "two"})]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"already a filter"
+                          (app/update-rule! *db* (:id two) {:value "one"})))
+    (is (= two (app/update-rule! *db* (:id two) {:value "two"})) "saving it unchanged is fine")
+    (is (= [one two] (with-open [conn (next.jdbc/get-connection *db*)] (#'app/all-rules conn))))))
+
+(deftest only-a-real-suggestion-can-be-dismissed
+  (doseq [bad [{:feed-id 999 :field "title" :op "contains" :value "x"}
+               {:field "title" :op "contains" :value "x"}
+               {:feed-id 1 :field "size" :op "contains" :value "x"}]]
+    (is (= :invalid (try (app/dismiss-suggestion! *db* bad) nil
+                         (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+        (pr-str bad))))
 
 (deftest suggestions
   (let [a (add! "https://a.example.com/feed" "alice's blog"
